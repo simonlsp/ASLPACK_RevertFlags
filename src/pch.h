@@ -21,4 +21,4 @@
 
 #define DLLEXPORT __declspec(dllexport)
 
-namespace logger = SKSE::log;
+// namespace logger = SKSE::log;

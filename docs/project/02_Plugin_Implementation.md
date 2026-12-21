@@ -5,13 +5,13 @@
 ## 1. 工程结构
 
 ```text
-ASLPACK_SkyrimSaveFix/
+RevertFlags/
 ├── xmake.lua                          # 构建脚本（C++23, MSVC x64, commonlibsse-ng.plugin, minhook）
 ├── LICENSE                            # GitHub 官方 MIT 协议
 ├── .gitignore                         # GitHub 官方 C++ .gitignore + 构建/IDE 忽略项
 ├── .gitmodules                        # lib/commonlibsse-ng submodule 定义
 ├── config/
-│   └── ASLPACK_SkyrimSaveFix.ini      # 默认配置（bEnableWrite = false 只读探针）
+│   └── RevertFlags.ini                # 默认配置（bEnableWrite = false 只读探针）
 ├── lib/
 │   └── commonlibsse-ng/               # Git submodule -> alandtse/CommonLibVR (branch: ng, 539d4ce5)
 ├── src/
@@ -31,11 +31,12 @@ ASLPACK_SkyrimSaveFix/
 
 - **依赖独立化**：最初参考了 `D:\Develop\ASLPACK_EP2_InstituteTablet_Backend\backend\xmake.lua`，现已将 `commonlibsse-ng` 完整迁移为本仓库 `lib/commonlibsse-ng` git submodule（来源 `https://github.com/alandtse/CommonLibVR.git`，分支 `ng`，提交 `539d4ce50969e8d23f4d507a7bc3dd955a4de93f`，含嵌套 submodule `extern/openvr` 提交 `ebdea152f8aac77e9a6db29682b81d762159df7e`）。
 - **跨版本 Hook 解析**：`RevertHook::Install()` 读取 `RE::VTABLE_TESObjectREFR[0]` 的 `0x12` 槽（`+0x90`），校验地址落在 Skyrim `.text` 段内后记录 VA / RVA / 前 16 字节序言，再由 MinHook 安装 detour。若其他 mod 已将虚表槽改写到外部模块，则安全拒绝 detour 并记录警告。
+- **最高适配版本说明**：当前程序已测试/适配的最高 Skyrim 版本为 **`1.6.1170`**。原因：`src\RevertHook\RevertHook.cpp` 中的 `kRevertVTableSlot` 常量（`0x12`）依赖 `Revert` 函数在 `RE::VTABLE_TESObjectREFR` 中的虚表槽位计数，后期适配更高版本时需复核该槽位是否发生偏移（并同步检查 `lib/commonlibsse-ng` submodule）。
 - **基线安全性**：`Baseline::BuildOnce()` 仅在首次 `kDataLoaded` 运行，使用 `RE::BSReadLockGuard` 读取 `TESForm::GetAllForms()`；存储 `initialFormFlags`、`initialInGameFlags`、`baseFormID`、`formType` 与元数据标记并按 `FormID` 排序发布，之后永久只读。
 - **热路径无锁**：`RevertDetour` 内零堆分配、零文件 IO、零全局表锁；记录写入固定大小环形缓冲，在 `kPostLoadGame` 时统一刷盘并二次采样 `watched` / `touched` 引用的最终状态与 `Cell`。
 - **只读保护**：默认 `bEnableWrite = false`；启用写入时也仅按 `uFormFlagsRevertMask & 0x912860` 与 `uInGameFlagsRevertMask & 0x3F` 做纯位运算写回，不调用 `Enable` / `Disable` / `SetDisabled` / `AddChange` / `SetAltered`。
 
-## 3. 配置项说明（`ASLPACK_SkyrimSaveFix.ini`）
+## 3. 配置项说明（`RevertFlags.ini`）
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
@@ -53,7 +54,7 @@ ASLPACK_SkyrimSaveFix/
 
 1. **xmake bundle 解压缓存损坏**：首次 `xmake f` 报 `cannot import module: check, not found!`，栈指向 `%TEMP%\.xmake0\3.0.7+HEAD.77d94ad9d`。删除 `$env:TEMP\.xmake0` 让 `xmake` 重新解压后恢复正常。
 2. **Windows `min` 宏冲突**：`src/Telemetry.cpp` 两处 `std::min` 报 C2589/C2059，已改为 `(std::min)` 修复。
-3. **验证环境**：Visual Studio 2026 (x64) + xmake v3.0.7，`minhook v1.3.4`、`spdlog v1.17.0`、`directxtk 24.2.0`、`commonlibsse-ng` 均成功编译链接，产物位于 `build/windows/x64/releasedbg/ASLPACK_SkyrimSaveFix.dll`。
+3. **验证环境**：Visual Studio 2026 (x64) + xmake v3.0.7，`minhook v1.3.4`、`spdlog v1.17.0`、`directxtk 24.2.0`、`commonlibsse-ng` 均成功编译链接，产物位于 `build/windows/x64/releasedbg/RevertFlags.dll`。
 
 ## 5. 文档目录说明
 

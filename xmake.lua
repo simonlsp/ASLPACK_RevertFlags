@@ -4,7 +4,7 @@ set_xmakever("2.8.2")
 -- Local git submodule: https://github.com/alandtse/CommonLibVR.git (branch: ng)
 includes("lib/commonlibsse-ng")
 
-set_project("ASLPACK_SkyrimSaveFix")
+set_project("RevertFlags")
 set_version("0.1.0")
 set_license("MIT")
 
@@ -19,13 +19,13 @@ add_rules("plugin.compile_commands.autoupdate", {
 
 add_requires("minhook")
 
-target("ASLPACK_SkyrimSaveFix")
+target("RevertFlags")
     set_kind("shared")
     add_deps("commonlibsse-ng")
     add_packages("minhook")
 
     add_rules("commonlibsse-ng.plugin", {
-        name = "ASLPACK_SkyrimSaveFix",
+        name = "RevertFlags",
         author = "SimonLSP",
         description = "Standalone SKSE64 plugin to probe and revert stale kFlags bits across hot save reloads."
     })
@@ -34,5 +34,6 @@ target("ASLPACK_SkyrimSaveFix")
     add_headerfiles("src/**.h")
     add_includedirs("src")
     set_pcxxheader("src/pch.h")
+    add_cxxflags("/analyze", "/we26800")
 
-    add_installfiles("config/ASLPACK_SkyrimSaveFix.ini", { prefixdir = "SKSE/Plugins" })
+    add_installfiles("config/RevertFlags.ini", { prefixdir = "SKSE/Plugins" })
